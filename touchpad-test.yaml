@@ -1,0 +1,96 @@
+# ESP32-S3 SuperMini touchpad voltage test.
+# Keep the Dell harness disconnected until its supply and signal levels are confirmed.
+# Bench test: connect GPIO1 to ESP GND. Wire 01 should read close to 0 V.
+# With an equal-resistor divider, double the displayed ADC voltage to estimate the signal voltage.
+esphome:
+  name: touchpad-test
+  friendly_name: Touchpad Test
+
+esp32:
+  variant: esp32s3
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+
+wifi:
+  ap:
+    ssid: "Touchpad Test"
+    password: "touchpad-s3"
+
+web_server:
+  port: 80
+  version: 3
+  local: true
+  log: false
+
+sensor:
+  - platform: adc
+    pin: GPIO1
+    name: "Wire 01 (GPIO1)"
+    attenuation: 12db
+    update_interval: 500ms
+    accuracy_decimals: 3
+  - platform: adc
+    pin: GPIO2
+    name: "Wire 02 (GPIO2)"
+    attenuation: 12db
+    update_interval: 500ms
+    accuracy_decimals: 3
+  # GPIO3 is a boot-strapping pin, so measure wire 3 on GPIO8.
+  - platform: adc
+    pin: GPIO8
+    name: "Wire 03 (GPIO8)"
+    attenuation: 12db
+    update_interval: 500ms
+    accuracy_decimals: 3
+  - platform: adc
+    pin: GPIO4
+    name: "Wire 04 (GPIO4)"
+    attenuation: 12db
+    update_interval: 500ms
+    accuracy_decimals: 3
+  - platform: adc
+    pin: GPIO5
+    name: "Wire 05 (GPIO5)"
+    attenuation: 12db
+    update_interval: 500ms
+    accuracy_decimals: 3
+  - platform: adc
+    pin: GPIO6
+    name: "Wire 06 (GPIO6)"
+    attenuation: 12db
+    update_interval: 500ms
+    accuracy_decimals: 3
+  - platform: adc
+    pin: GPIO7
+    name: "Wire 07 (GPIO7)"
+    attenuation: 12db
+    update_interval: 500ms
+    accuracy_decimals: 3
+  - platform: adc
+    pin: GPIO9
+    name: "Wire 09 (GPIO9)"
+    attenuation: 12db
+    update_interval: 500ms
+    accuracy_decimals: 3
+  - platform: adc
+    pin: GPIO10
+    name: "Wire 10 (GPIO10)"
+    attenuation: 12db
+    update_interval: 500ms
+    accuracy_decimals: 3
+  # GPIO11 and GPIO12 are on ADC2, which also serves Wi-Fi.
+  - platform: adc
+    pin: GPIO11
+    name: "Wire 11 (GPIO11)"
+    attenuation: 12db
+    update_interval: 500ms
+    accuracy_decimals: 3
+  - platform: adc
+    pin: GPIO12
+    name: "Wire 12 (GPIO12)"
+    attenuation: 12db
+    update_interval: 500ms
+    accuracy_decimals: 3
