@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Touchpad Probe</title>
+<style>
+  :root { color-scheme: light dark; font: 16px system-ui, sans-serif; }
+  body { max-width: 62rem; padding: 1.25rem; margin: auto; }
+  p, h1 { margin: .5rem 0 1rem; }
+  .controls { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; margin:1rem 0; }
+  button, select { padding: .45rem .65rem; font: inherit; }
+  .table-wrap { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  th, td { padding:.55rem .65rem; text-align:right; border-bottom:1px solid GrayText; }
+  th:first-child, td:first-child { text-align:left; }
+</style>
+<h1>Touchpad Probe</h1>
+<p id="status" role="status">Waiting for samples.</p>
+<p>Each row shows the latest ADC reading and its range over the last half-second. Unwired inputs can give readings too.</p>
+<div class="controls">
+  <label>Activity
+    <select id="activity">
+      <option>Idle</option>
+      <option>Swipe left</option>
+      <option>Swipe right</option>
+      <option>Swipe up</option>
+      <option>Swipe down</option>
+      <option>Top left click</option>
+      <option>Top right click</option>
+      <option>Bottom left click</option>
+      <option>Bottom right click</option>
+    </select>
+  </label>
+  <button id="record" type="button">Start recording</button>
+  <button id="download" type="button" disabled>Download CSV</button>
+  <span id="count">0 windows recorded</span>
+</div>
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr><th>Wire</th><th>ESP GPIO</th><th>Raw</th><th>ADC mV</th><th>ADC range (mV)</th><th>Wire mV (×2)</th><th>Samples</th><th>Status</th></tr>
+  </thead>
+  <tbody id="rows"></tbody>
+</table>
+</div>
+<p>Wire mV assumes two equal resistors in a voltage divider. The other voltage columns show the ESP input itself.</p>
+<script>
+  const statusMessage = document.querySelector('#status');
+  const rows = document.querySelector('#rows');
+  const activity = document.querySelector('#activity');
+  const record = document.querySelector('#record');
+  const download = document.querySelector('#download');
+  const count = document.querySelector('#count');
+
+  let recording = false;
+  let windows = [];
+  let lastSequence = null;
+
+  record.onclick = () => {
+    recording = !recording;
+    record.textContent = recording ? 'Stop recording' : 'Start recording';
+  };
+
+  function render(snapshot) {
+    rows.replaceChildren(...snapshot.channels.map(channel => {
+      const row = document.createElement('tr');
+      const range = channel.mv_low == null ? '—' : channel.mv_low + '–' + channel.mv_high;
+      const wireMv = channel.mv == null ? '—' : 2 * channel.mv;
+      const flags = [];
+      if (channel.errors) flags.push(channel.errors + ' read errors');
+      if (channel.clipped) flags.push('Near ADC limit');
+      if (!channel.samples) flags.push('No sample');
+      else if (channel.mv == null) flags.push('Raw only');
+      [channel.wire, channel.gpio, channel.raw, channel.mv, range, wireMv,
+        channel.samples, flags.join(', ') || 'OK'].forEach(value => {
+        const cell = row.insertCell();
+        cell.textContent = value ?? '—';
+      });
+      return row;
+    }));
+  }
+
+  function recordWindow(snapshot) {
+    if (snapshot.sequence === 0 || snapshot.sequence === lastSequence) return;
+    lastSequence = snapshot.sequence;
+    if (recording) {
+      windows.push({ ...snapshot, activity: activity.value });
+      count.textContent = windows.length + ' windows recorded';
+      download.disabled = false;
+    }
+  }
+
+  download.onclick = () => {
+    const columns = ['wire', 'gpio', 'raw', 'raw_low', 'raw_high', 'mv', 'mv_low', 'mv_high', 'samples', 'errors', 'clipped'];
+    const lines = [['time_ms_since_boot', 'window', 'activity', ...columns, 'wire_mv_if_equal_divider'].join(',')];
+    for (const snapshot of windows) {
+      for (const channel of snapshot.channels) {
+        const wireMv = channel.mv == null ? '' : 2 * channel.mv;
+        lines.push([snapshot.time_ms, snapshot.sequence, snapshot.activity,
+          ...columns.map(column => channel[column] ?? ''), wireMv].join(','));
+      }
+    }
+    const url = URL.createObjectURL(new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/csv' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'touchpad-probe.csv';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  async function poll() {
+    try {
+      const response = await fetch('/api/readings', { cache: 'no-store', signal: AbortSignal.timeout(3000) });
+      if (!response.ok) throw new Error(response.status);
+      const snapshot = await response.json();
+      render(snapshot);
+      recordWindow(snapshot);
+      statusMessage.textContent = snapshot.sequence ? 'Live · Window ' + snapshot.sequence : 'Waiting for samples.';
+    } catch {
+      statusMessage.textContent = 'Waiting for the ESP. Check the Touchpad-Probe Wi-Fi connection.';
+    } finally {
+      setTimeout(poll, 250);
+    }
+  }
+  poll();
+</script>
+</html>
