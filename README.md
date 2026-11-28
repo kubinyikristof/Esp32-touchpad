@@ -2,10 +2,22 @@
 
 ESP-IDF firmware for the ESP32-S3 SuperMini. It runs a local Wi-Fi access point and serves calibrated voltage readings, sample ranges and CSV capture. The firmware leaves each measured GPIO as an analog input. The touchpad needs its own confirmed power and any host initialization its protocol requires.
 
+## Build with ESP-IDF 5.3 on Windows
+
+Open **ESP-IDF 5.3 PowerShell**. Extract the project ZIP, then change to the folder containing the top-level `CMakeLists.txt`. You can also use the ESP-IDF terminal inside VS Code with the 5.3 environment selected.
+
+```powershell
+idf.py --version
+idf.py set-target esp32s3
+idf.py build
+```
+
+Check that the version starts with `v5.3`. Run `set-target` on first setup or when switching targets. For later edits, just run `idf.py build`. The project defaults to 4 MB flash. If your board differs, set its flash size with `idf.py menuconfig`.
+
 ## Flash and check the ESP by itself
 
-1. Open this folder in VS Code with the **Espressif IDF** extension. Select ESP-IDF **5.5.x** and the target **esp32s3**. This project defaults to 4 MB flash. Set the flash size to match your board if it differs.
-2. With the touchpad ribbon disconnected, select the SuperMini's port and run **ESP-IDF: Build, Flash and Start a Monitor on Your Device**. Alternatively, from an ESP-IDF terminal, run `idf.py set-target esp32s3` then `idf.py -p YOUR_PORT flash monitor`.
+1. Connect the SuperMini with a USB data cable and leave the touchpad ribbon disconnected. In PowerShell, run `python -m serial.tools.list_ports` to find its COM port.
+2. Run `idf.py -p COM5 flash monitor`, replacing `COM5` with that port. Press **Ctrl+]** to exit the monitor.
 3. On your phone or computer, join Wi-Fi **Touchpad-Probe** with password **touchpad-s3**. Stay connected if asked about internet access. Open **http://192.168.4.1**.
 4. To test, jumper ESP GPIO1 to ESP GND. Wire 1 should show a low raw value and close to 0 mV. If you have two equal 10 kΩ resistors, use the divider below from the ESP's own **3V3** rail. The ADC should show roughly 1.65 V and the estimated wire voltage roughly 3.3 V. The built-in ADC gives approximate readings.
 

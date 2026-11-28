@@ -220,7 +220,7 @@ static void start_access_point(void)
     wifi_init_config_t wifi_init = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&wifi_init));
     ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
-    const wifi_config_t wifi_config = {
+    wifi_config_t wifi_config = {
         .ap = {
             .ssid = AP_NAME,
             .ssid_len = sizeof(AP_NAME) - 1,
